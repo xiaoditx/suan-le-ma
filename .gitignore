@@ -1,6 +1,5 @@
 *.obj
 *.o
 *.exe
-rust/target
 
 .vscode
