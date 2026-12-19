@@ -23,17 +23,11 @@ STD_OUTPUT_HANDLE equ -11
 
 ; 程序静态数据
 section .data
-    ; 换行符
-    crlf        db 13, 10, 0
-
     ; 期待的问题输入以及答案字符串
     question1      db "你有没有驾照？", 13, 10, 0
     question2      db "有就请出示驾照", 13, 10, 0
     answer1        db "有", 13, 10, 0
     answer2        db "算了嘛警官", 13, 10, 0
-
-    ; 输入提示字符串
-    prompt      db "输入: ", 0
 
 section .bss
     stdin_handle   resq 1
@@ -46,7 +40,12 @@ section .text
     global _start
 
 ; [函数] 主程序
-_start:   
+_start:
+    ; 函数序言
+    push rbp
+    mov rbp,rsp
+    sub rsp,32      ; 准备影子空间
+
     ; ----------环境准备------------
     
     ; 设置控制台代码页到65001（UTF-8）以防乱码
@@ -110,6 +109,12 @@ _start:
     ; ExitProcess(0)
     xor ecx, ecx
     call ExitProcess
+    
+    ; 理论上执行不到这里，为了特殊情况考虑还是写一下比较好
+    add rsp, 32
+    leave
+    ret
+
 
 ; [函数] 输入
 ; 该函数无参数，结果写入全局输入buffer
@@ -126,9 +131,10 @@ get_input:
     lea rdx, [input_buffer]
     mov r8, 255   ; 最多读 255 个字符
     lea r9, [bytes_read]
-    push 0    ; 压参数五NULL入栈
-    sub rsp, 40 ; 影子空间+对齐 32+8
+    sub rsp, 48     ; 影子空间+数据+对齐 32+8+8
+    mov [rsp+32],0  ; 传入NULL
     call ReadConsoleA
+    add rsp, 48
     
     ; 在结尾补0
     mov rax, [bytes_read]
